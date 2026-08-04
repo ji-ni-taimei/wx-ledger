@@ -1,0 +1,29 @@
+<aside class="app-sidebar">
+  <div class="brand-block">
+    <div class="brand-mark" aria-hidden="true">账</div>
+    <div>
+      <h1 id="sidebar-title">微信收款统计</h1>
+      <p id="data-caption">本地账本 · 数据仅保存在此设备</p>
+    </div>
+  </div>
+  <nav class="side-nav" aria-label="主要导航">
+    <p class="nav-label">工作区</p>
+    <a class="nav-item {% if active_page == 'dashboard' %}is-active{% endif %}" href="/?view=receipts#overview" data-nav-target="overview"><span aria-hidden="true">⌂</span><span class="nav-text" data-receipts-label="收款总览" data-spending-label="总览">收款总览</span></a>
+    <a class="nav-item" href="/?view=receipts#analytics" data-nav-target="analytics"><span aria-hidden="true">◒</span><span class="nav-text" data-receipts-label="收款分析" data-spending-label="收支分析">收款分析</span></a>
+    <a class="nav-item view-only" data-view-only="spending" href="/?view=spending#categories" data-nav-target="categories" hidden><span aria-hidden="true">◈</span><span class="nav-text">分类管理</span></a>
+    <a class="nav-item" href="/?view=receipts#transactions" data-nav-target="transactions"><span aria-hidden="true">≡</span><span class="nav-text" data-receipts-label="收款明细" data-spending-label="账单明细">收款明细</span></a>
+    <a class="nav-item {% if active_page == 'imports' %}is-active{% endif %}" href="/imports"><span aria-hidden="true">↺</span>导入记录</a>
+    <p class="nav-label nav-label-secondary">系统</p>
+    <a class="nav-item {% if active_page == 'settings' %}is-active{% endif %}" href="/settings"><span aria-hidden="true">⚙</span>设置</a>
+  </nav>
+  <div class="sidebar-footer">
+    <span class="sidebar-status-dot" aria-hidden="true"></span>
+    <span>数据保存在本地</span>
+  </div>
+</aside>
+
+<nav class="mobile-nav" aria-label="页面导航">
+  <a class="mobile-nav-item {% if active_page == 'dashboard' %}is-active{% endif %}" href="/?view=receipts" data-receipts-label="收款统计" data-spending-label="消费分析">收款统计</a>
+  <a class="mobile-nav-item {% if active_page == 'imports' %}is-active{% endif %}" href="/imports">导入记录</a>
+  <a class="mobile-nav-item {% if active_page == 'settings' %}is-active{% endif %}" href="/settings">设置</a>
+</nav>

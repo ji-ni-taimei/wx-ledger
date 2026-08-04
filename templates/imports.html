@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>导入记录 - 微信流水分析</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#imports-main">跳到主要内容</a>
+  <div class="app-layout">
+    {% set active_page = "imports" %}
+    {% include "_sidebar.html" %}
+
+    <div class="app-main">
+      <header class="app-header">
+        <div class="mobile-brand brand-block">
+          <div class="brand-mark" aria-hidden="true">账</div>
+          <div><h1>导入记录</h1><p>微信流水分析</p></div>
+        </div>
+        <div class="header-actions">
+          <button id="import-button" class="button primary" type="button">
+            <span aria-hidden="true">＋</span><span>导入账单</span>
+          </button>
+          <input id="file-input" type="file" accept=".xlsx,.csv,.tsv" multiple hidden>
+          <a class="button secondary" href="/"><span aria-hidden="true">⌂</span><span>返回总览</span></a>
+        </div>
+      </header>
+
+      <div id="notice-region" class="notice-region" aria-live="polite" aria-atomic="true"></div>
+
+      <main id="imports-main" class="page-shell app-page imports-page">
+        <section class="page-intro">
+          <p class="eyebrow">数据记录</p>
+          <h2>导入记录</h2>
+          <p>每次账单导入的新增、更新、跳过和失败信息。</p>
+          <p><strong>导入归属</strong> 自动读取账单微信昵称</p>
+        </section>
+
+        <section class="imports-card" aria-labelledby="imports-heading">
+          <div class="section-heading imports-heading">
+            <div>
+              <h2 id="imports-heading">导入历史</h2>
+              <p id="imports-summary">正在读取记录</p>
+            </div>
+            <button id="refresh-imports" class="button secondary" type="button"><span aria-hidden="true">↻</span><span>刷新</span></button>
+          </div>
+          <div id="history-list" class="imports-list" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="global-loading" class="global-loading" hidden aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span><span id="loading-label">正在加载…</span>
+  </div>
+  <script src="{{ url_for('static', filename='imports.js') }}" defer></script>
+</body>
+</html>

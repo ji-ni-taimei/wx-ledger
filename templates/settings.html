@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>设置 - 微信流水分析</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#settings-main">跳到主要内容</a>
+  <div class="app-layout">
+    {% set active_page = "settings" %}
+    {% include "_sidebar.html" %}
+
+    <div class="app-main">
+      <header class="app-header">
+        <div class="mobile-brand brand-block">
+          <div class="brand-mark" aria-hidden="true">账</div>
+          <div><h1>设置</h1><p>微信流水分析</p></div>
+        </div>
+        <div class="header-actions">
+          <a class="button secondary" href="/imports"><span aria-hidden="true">↺</span><span>导入记录</span></a>
+          <a class="button primary" href="/"><span aria-hidden="true">⌂</span><span>返回总览</span></a>
+        </div>
+      </header>
+
+      <div id="notice-region" class="notice-region" aria-live="polite" aria-atomic="true"></div>
+
+      <main id="settings-main" class="page-shell app-page settings-page">
+        <section class="page-intro">
+          <p class="eyebrow">系统设置</p>
+          <h2>设置</h2>
+          <p>管理智能分类模型和本地数据行为。</p>
+        </section>
+
+        <div class="settings-grid">
+          <section class="settings-card settings-card-primary" aria-labelledby="model-settings-heading">
+            <div class="panel-heading">
+              <div>
+                <h2 id="model-settings-heading">智能分类模型</h2>
+                <p>只发送交易类型、交易对方和商品文本。</p>
+              </div>
+              <span id="model-status" class="status-label">读取中</span>
+            </div>
+            <label class="field settings-model-field" for="model-profile">
+              <span>当前模型</span>
+              <select id="model-profile" aria-describedby="model-status"></select>
+            </label>
+            <dl class="settings-details">
+              <div><dt>供应商</dt><dd id="model-provider">读取中</dd></div>
+              <div><dt>模型标识</dt><dd id="model-name">读取中</dd></div>
+              <div><dt>接口地址</dt><dd id="model-endpoint">读取中</dd></div>
+            </dl>
+            <div class="settings-actions">
+              <button id="classify-button" class="button primary" type="button">
+                <span aria-hidden="true">✦</span><span>重新分类未分类流水</span>
+              </button>
+            </div>
+            <p class="settings-note">API 不可用时保留“未分类”，不会调用本地模型兜底。</p>
+          </section>
+
+          <section class="settings-card" aria-labelledby="local-settings-heading">
+            <div class="panel-heading">
+              <div>
+                <h2 id="local-settings-heading">本地数据</h2>
+                <p>账单和分析结果保存在本机 SQLite。</p>
+              </div>
+            </div>
+            <div class="settings-list">
+              <div class="settings-list-row"><span>运行地址</span><strong>127.0.0.1:8765</strong></div>
+              <div class="settings-list-row"><span>数据库</span><strong>用户数据目录/wechat_ledger.db</strong></div>
+              <div class="settings-list-row"><span>导出目录</span><strong>用户数据目录/output/</strong></div>
+            </div>
+            <a class="settings-link" href="/imports">查看导入记录 <span aria-hidden="true">→</span></a>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="global-loading" class="global-loading" hidden aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span><span id="loading-label">正在加载…</span>
+  </div>
+  <script src="{{ url_for('static', filename='settings.js') }}" defer></script>
+</body>
+</html>

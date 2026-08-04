@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>微信收款统计</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <div class="app-layout">
+    {% set active_page = "dashboard" %}
+    {% include "_sidebar.html" %}
+
+    <div class="app-main">
+      <header class="app-header">
+        <div class="mobile-brand brand-block">
+          <div class="brand-mark" aria-hidden="true">账</div>
+          <div><h1>微信收款与消费分析</h1><p>本地账本</p></div>
+        </div>
+        <div class="header-actions">
+          <a class="button secondary" href="/imports"><span aria-hidden="true">↺</span><span>导入记录</span></a>
+          <a class="button secondary" href="/settings"><span aria-hidden="true">⚙</span><span>设置</span></a>
+          <button id="import-button" class="button primary" type="button">
+            <span aria-hidden="true">＋</span><span>导入账单</span>
+          </button>
+          <input id="file-input" type="file" accept=".xlsx,.csv,.tsv" multiple hidden>
+        </div>
+      </header>
+
+  <div id="notice-region" class="notice-region" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="main-content" class="page-shell">
+    <section id="overview" class="month-band" aria-labelledby="month-heading">
+      <div class="section-heading compact-heading">
+        <div>
+          <p class="eyebrow">分析账期</p>
+          <h2 id="month-heading">选择月份</h2>
+        </div>
+      </div>
+      <div id="view-selector" class="segmented view-selector" role="group" aria-label="分析视角">
+        <button type="button" data-dashboard-view="receipts" aria-pressed="true">收款统计</button>
+        <button type="button" data-dashboard-view="spending" aria-pressed="false">消费分析</button>
+      </div>
+      <label class="month-select-field" for="month-selector">
+        <span>账期</span>
+        <select id="month-selector" aria-label="选择分析月份"></select>
+      </label>
+      <label class="person-select-field" for="person-selector">
+        <span>分析人员</span>
+        <select id="person-selector" aria-label="选择分析人员"></select>
+      </label>
+      <button id="receipt-rules-button" class="button secondary view-only" data-view-only="receipts" type="button">
+        <span aria-hidden="true">◎</span><span>收款口径</span>
+      </button>
+      <button id="rename-person" class="icon-button person-edit-button" type="button" title="修改当前人员显示名称" aria-label="修改当前人员显示名称">✎</button>
+    </section>
+
+    <section id="empty-state" class="empty-state" hidden>
+      <div class="empty-icon" aria-hidden="true">＋</div>
+      <h2>导入第一份微信账单</h2>
+      <p>支持微信导出的 XLSX、CSV 和 TSV 文件。导入时自动读取微信昵称，重复导入不会生成重复流水。</p>
+      <button id="empty-import-button" class="button primary" type="button">选择账单文件</button>
+    </section>
+
+    <div id="dashboard-content">
+      <section id="receipt-kpis" class="kpi-band view-only" data-view-only="receipts" aria-label="收款概览">
+        <article class="kpi-item primary-kpi">
+          <span>已认定收款总额</span>
+          <strong id="receipt-kpi-total">¥0.00</strong>
+          <small>当前人员与账期</small>
+        </article>
+        <article class="kpi-item income-kpi">
+          <span>收款笔数</span>
+          <strong id="receipt-kpi-count">0</strong>
+          <small>仅含已认定收款</small>
+        </article>
+        <article class="kpi-item">
+          <span>平均每笔</span>
+          <strong id="receipt-kpi-average">¥0.00</strong>
+          <small>精确到分</small>
+        </article>
+        <article class="kpi-item">
+          <span>最大单笔</span>
+          <strong id="receipt-kpi-maximum">¥0.00</strong>
+          <small>所选账期内</small>
+        </article>
+        <article class="kpi-item">
+          <span>收款活跃日</span>
+          <strong id="receipt-kpi-active-days">0</strong>
+          <small>发生收款的日期</small>
+        </article>
+        <article class="kpi-item">
+          <span>活跃日均收款</span>
+          <strong id="receipt-kpi-daily-average">¥0.00</strong>
+          <small>按收款活跃日计算</small>
+        </article>
+      </section>
+
+      <section class="kpi-band view-only" data-view-only="spending" aria-label="账期概览" hidden>
+        <article class="kpi-item primary-kpi">
+          <span>净消费支出</span>
+          <strong id="kpi-net-consumption">¥0.00</strong>
+          <small id="kpi-net-change">支出扣除退款</small>
+        </article>
+        <article class="kpi-item income-kpi">
+          <span>收入</span>
+          <strong id="kpi-income">¥0.00</strong>
+          <small id="kpi-income-count">0 笔</small>
+        </article>
+        <article class="kpi-item expense-kpi">
+          <span>原始支出</span>
+          <strong id="kpi-expense">¥0.00</strong>
+          <small id="kpi-expense-count">0 笔</small>
+        </article>
+        <article class="kpi-item">
+          <span>净现金流</span>
+          <strong id="kpi-cashflow">¥0.00</strong>
+          <small>收入减支出</small>
+        </article>
+        <article class="kpi-item refund-kpi">
+          <span>退款收入</span>
+          <strong id="kpi-refund">¥0.00</strong>
+          <small id="kpi-active-days">0 个活跃日</small>
+        </article>
+        <article class="kpi-item">
+          <span>流水笔数</span>
+          <strong id="kpi-count">0</strong>
+          <small id="kpi-daily-average">日均支出 ¥0.00</small>
+        </article>
+      </section>
+
+      <section id="ai-advice" class="ai-advice-panel view-only" data-view-only="spending" aria-labelledby="ai-advice-heading" hidden>
+        <div class="ai-advice-heading">
+          <div>
+            <p class="eyebrow">AI 资金规划</p>
+            <h2 id="ai-advice-heading">账单洞察与资金分配</h2>
+            <p id="ai-advice-status">仅发送月度与分类汇总，不发送单笔流水</p>
+          </div>
+          <button id="generate-advice-button" class="button primary" type="button">
+            <span aria-hidden="true">✦</span><span>生成 AI 分析</span>
+          </button>
+        </div>
+
+        <div id="ai-advice-loading" class="ai-advice-loading" hidden aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>正在分析收支结构…</span>
+        </div>
+
+        <div id="ai-advice-error" class="ai-advice-error" role="alert" hidden></div>
+
+        <div id="ai-advice-result" class="ai-advice-result" hidden>
+          <article class="ai-overview">
+            <span class="ai-section-label">总体判断</span>
+            <p id="ai-overview-text"></p>
+          </article>
+          <div class="ai-advice-grid">
+            <article>
+              <h3>建议资金分配</h3>
+              <div id="ai-allocation-list" class="allocation-list"></div>
+            </article>
+            <article>
+              <h3>需要关注</h3>
+              <ul id="ai-risk-list" class="ai-point-list"></ul>
+            </article>
+            <article>
+              <h3>下一步行动</h3>
+              <ol id="ai-action-list" class="ai-point-list action-list"></ol>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <div id="analytics" class="analytics-anchor">
+      <section id="receipt-analytics" class="charts-grid view-only" data-view-only="receipts" aria-label="收款分析">
+        <article class="chart-panel trend-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>收款趋势</h2>
+              <p id="receipt-trend-caption">按日查看已认定收款</p>
+            </div>
+            <div class="segmented" role="group" aria-label="收款趋势粒度">
+              <button type="button" data-trend-mode="daily" aria-pressed="true">按日</button>
+              <button type="button" data-trend-mode="monthly" aria-pressed="false">按月</button>
+            </div>
+          </div>
+          <div class="chart-legend" aria-hidden="true">
+            <span><i class="legend-dot income-dot"></i>已认定收款</span>
+          </div>
+          <div id="receipt-trend-chart" class="svg-chart" role="img" aria-label="已认定收款趋势图"></div>
+        </article>
+
+        <article class="chart-panel">
+          <div class="panel-heading">
+            <div><h2>付款方排行</h2><p>按已认定收款金额排序</p></div>
+          </div>
+          <div id="receipt-payer-chart" class="bar-chart" role="img" aria-label="付款方收款排行"></div>
+        </article>
+
+        <article class="chart-panel">
+          <div class="panel-heading">
+            <div><h2>收款类型分布</h2><p>按交易类型汇总收款</p></div>
+          </div>
+          <div id="receipt-type-chart" class="donut-chart" role="img" aria-label="收款交易类型分布图"></div>
+        </article>
+
+        <article class="chart-panel">
+          <div class="panel-heading">
+            <div><h2>收款时段</h2><p>一天内的收款活跃度</p></div>
+          </div>
+          <div id="receipt-hour-chart" class="hour-chart" role="img" aria-label="每小时收款热度"></div>
+        </article>
+      </section>
+
+      <section id="spending-analytics" class="charts-grid view-only" data-view-only="spending" aria-label="图表分析" hidden>
+        <article class="chart-panel trend-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>收支趋势</h2>
+              <p id="trend-caption">按日查看所选账期</p>
+            </div>
+            <div class="segmented" role="group" aria-label="趋势粒度">
+              <button type="button" data-trend-mode="daily" aria-pressed="true">按日</button>
+              <button type="button" data-trend-mode="monthly" aria-pressed="false">按月</button>
+            </div>
+          </div>
+          <div class="chart-legend" aria-hidden="true">
+            <span><i class="legend-dot income-dot"></i>收入</span>
+            <span><i class="legend-dot expense-dot"></i>支出</span>
+          </div>
+          <div id="trend-chart" class="svg-chart" role="img" aria-label="收入与支出趋势图"></div>
+        </article>
+
+        <article id="categories" class="chart-panel">
+          <div class="panel-heading">
+            <div><h2>消费分类</h2><p>按支出金额排序</p></div>
+          </div>
+          <div id="category-chart" class="donut-chart" role="img" aria-label="消费分类占比饼图"></div>
+        </article>
+
+        <article class="chart-panel">
+          <div class="panel-heading">
+            <div><h2>商户排行</h2><p>支出最高的交易对方</p></div>
+          </div>
+          <div id="merchant-chart" class="bar-chart" role="img" aria-label="商户支出排行"></div>
+        </article>
+
+        <article class="chart-panel">
+          <div class="panel-heading">
+            <div><h2>交易类型</h2><p>金额与笔数分布</p></div>
+          </div>
+          <div id="type-chart" class="bar-chart compact-bars" role="img" aria-label="交易类型分布"></div>
+        </article>
+
+        <article class="chart-panel">
+          <div class="panel-heading">
+            <div><h2>支付方式</h2><p>实际支出渠道</p></div>
+          </div>
+          <div id="payment-chart" class="donut-chart" role="img" aria-label="支付方式支出占比饼图"></div>
+        </article>
+
+        <article class="chart-panel">
+          <div class="panel-heading">
+            <div><h2>交易时段</h2><p>一天内的交易活跃度</p></div>
+          </div>
+          <div id="hour-chart" class="hour-chart" role="img" aria-label="每小时交易热度"></div>
+        </article>
+      </section>
+      </div>
+
+      <section id="receipt-attention" class="attention-band view-only" data-view-only="receipts" aria-labelledby="receipt-attention-heading">
+        <div class="section-heading">
+          <div><p class="eyebrow">收款观察</p><h2 id="receipt-attention-heading">最近与大额收款</h2></div>
+          <p id="receipt-attention-summary">正在汇总所选账期</p>
+        </div>
+        <div class="attention-columns">
+          <div>
+            <h3>最近收款</h3>
+            <div id="receipt-recent-list" class="attention-list"></div>
+          </div>
+          <div>
+            <h3>大额收款</h3>
+            <div id="receipt-largest-list" class="attention-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="attention-band view-only" data-view-only="spending" aria-labelledby="attention-heading" hidden>
+        <div class="section-heading">
+          <div><p class="eyebrow">账单观察</p><h2 id="attention-heading">退款与大额交易</h2></div>
+          <p id="attention-summary">正在汇总所选账期</p>
+        </div>
+        <div class="attention-columns">
+          <div>
+            <h3>退款记录</h3>
+            <div id="refund-list" class="attention-list"></div>
+          </div>
+          <div>
+            <h3>高额支出</h3>
+            <div id="large-expense-list" class="attention-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="transactions" class="transactions-section" aria-labelledby="transactions-heading">
+        <div class="section-heading table-heading">
+          <div>
+            <p id="transactions-eyebrow" class="eyebrow">收款明细</p>
+            <h2 id="transactions-heading">已认定收款</h2>
+            <p id="result-count">0 条结果</p>
+          </div>
+          <div class="table-actions">
+            <div id="receipt-detail-mode" class="segmented view-only" data-view-only="receipts" role="group" aria-label="收款明细范围">
+              <button type="button" data-receipt-detail-mode="recognized" aria-pressed="true">已认定收款</button>
+              <button type="button" data-receipt-detail-mode="income" aria-pressed="false">全部非退款收入</button>
+            </div>
+            <div class="export-actions">
+            <a id="export-csv" class="button secondary" href="/api/export/csv" download><span aria-hidden="true">↓</span> CSV</a>
+            <a id="export-html" class="button secondary" href="/api/export/html" download><span aria-hidden="true">↓</span> HTML 报告</a>
+            </div>
+          </div>
+        </div>
+
+        <form id="filter-form" class="filter-toolbar">
+          <div class="search-row">
+            <label class="search-field" for="search-input">
+              <span aria-hidden="true">⌕</span>
+              <input id="search-input" name="search" type="search" placeholder="搜索付款方、商品、备注或单号">
+            </label>
+            <button id="toggle-advanced" class="button secondary" type="button" aria-expanded="false" aria-controls="advanced-filters">筛选条件</button>
+            <button class="button primary" type="submit">应用筛选</button>
+            <button id="reset-filters" class="text-button" type="button">重置</button>
+          </div>
+
+          <div id="advanced-filters" class="advanced-filters" hidden>
+            <label class="field"><span>开始日期</span><input name="start_date" type="date"></label>
+            <label class="field"><span>结束日期</span><input name="end_date" type="date"></label>
+            <label class="field view-only" data-view-only="spending"><span>收 / 支</span><select name="direction"><option value="">全部</option></select></label>
+            <label class="field view-only" data-view-only="spending"><span>分类</span><select name="category"><option value="">全部</option></select></label>
+            <label class="field"><span>交易类型</span><select name="transaction_type"><option value="">全部</option></select></label>
+            <label class="field view-only" data-view-only="spending"><span>支付方式</span><select name="payment_method"><option value="">全部</option></select></label>
+            <label class="field"><span>当前状态</span><select name="status"><option value="">全部</option></select></label>
+            <label class="field view-only" data-view-only="spending"><span>退款</span><select name="is_refund"><option value="">全部</option><option value="true">仅退款</option><option value="false">排除退款</option></select></label>
+            <label class="field"><span>最低金额</span><input name="min_amount" type="number" min="0" step="0.01" placeholder="0.00"></label>
+            <label class="field"><span>最高金额</span><input name="max_amount" type="number" min="0" step="0.01" placeholder="不限"></label>
+            <label class="field"><span>交易对方</span><input name="counterparty" type="text" placeholder="包含关键词"></label>
+            <label class="field"><span>商品</span><input name="item" type="text" placeholder="包含关键词"></label>
+            <label class="field wide-field"><span>来源文件</span><select name="source_file"><option value="">全部</option></select></label>
+          </div>
+        </form>
+
+        <div id="table-loading" class="table-message" hidden>正在读取流水…</div>
+        <div id="table-empty" class="table-message" hidden>没有符合当前条件的流水。</div>
+        <div class="table-scroll" id="table-scroll">
+          <table id="transactions-table">
+            <thead>
+              <tr id="receipt-table-head" class="view-only" data-view-only="receipts">
+                <th><button type="button" data-sort="transaction_time">交易时间 <span></span></button></th>
+                <th><button type="button" data-sort="transaction_type">交易类型 <span></span></button></th>
+                <th><button type="button" data-sort="counterparty">付款方 <span></span></button></th>
+                <th>商品</th>
+                <th class="number-cell"><button type="button" data-sort="amount_cents">金额（元） <span></span></button></th>
+                <th>收款认定</th>
+                <th><button type="button" data-sort="status">当前状态 <span></span></button></th>
+                <th>交易单号</th>
+                <th>备注</th>
+                <th><button type="button" data-sort="month">账期 <span></span></button></th>
+                <th><button type="button" data-sort="source_file">来源文件 <span></span></button></th>
+              </tr>
+              <tr id="spending-table-head" class="view-only" data-view-only="spending" hidden>
+                <th><button type="button" data-sort="transaction_time">交易时间 <span></span></button></th>
+                <th><button type="button" data-sort="transaction_type">交易类型 <span></span></button></th>
+                <th><button type="button" data-sort="counterparty">交易对方 <span></span></button></th>
+                <th>商品</th>
+                <th><button type="button" data-sort="direction">收 / 支 <span></span></button></th>
+                <th class="number-cell"><button type="button" data-sort="amount_cents">金额（元） <span></span></button></th>
+                <th><button type="button" data-sort="payment_method">支付方式 <span></span></button></th>
+                <th><button type="button" data-sort="status">当前状态 <span></span></button></th>
+                <th>交易单号</th>
+                <th>商户单号</th>
+                <th>备注</th>
+                <th><button type="button" data-sort="month">账期 <span></span></button></th>
+                <th><button type="button" data-sort="category">分类 <span></span></button></th>
+                <th>分类来源</th>
+                <th><button type="button" data-sort="is_refund">退款 <span></span></button></th>
+                <th class="number-cell">净额（元）</th>
+                <th><button type="button" data-sort="source_file">来源文件 <span></span></button></th>
+              </tr>
+            </thead>
+            <tbody id="transaction-rows"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <label class="field inline-field" for="page-size"><span>每页</span><select id="page-size"><option>20</option><option selected>50</option><option>100</option></select></label>
+          <div id="pagination" class="pagination" aria-label="明细分页"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <div id="global-loading" class="global-loading" hidden aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span><span id="loading-label">正在加载…</span>
+  </div>
+
+  <dialog id="rename-person-dialog" class="form-dialog" aria-labelledby="rename-person-heading">
+    <form id="rename-person-form" method="dialog">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">人员管理</p>
+          <h2 id="rename-person-heading">修改人员显示名称</h2>
+        </div>
+        <button id="cancel-rename-person-icon" class="icon-button" type="button" aria-label="关闭">×</button>
+      </div>
+      <label class="field rename-person-field" for="rename-person-input">
+        <span>显示名称</span>
+        <input id="rename-person-input" name="name" type="text" maxlength="80" autocomplete="off" required>
+      </label>
+      <p id="delete-person-help" class="person-delete-help" aria-live="polite"></p>
+      <div class="form-dialog-actions person-dialog-actions">
+        <button id="delete-person" class="button danger delete-person-button" type="button" aria-describedby="delete-person-help">删除人员</button>
+        <button id="cancel-rename-person" class="button secondary" type="button">取消</button>
+        <button class="button primary" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="receipt-rules-dialog" class="form-dialog receipt-rules-dialog" aria-labelledby="receipt-rules-heading">
+    <form id="receipt-rules-form" method="dialog">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">当前人员</p>
+          <h2 id="receipt-rules-heading">收款口径</h2>
+          <p id="receipt-rules-caption">正在读取交易类型…</p>
+        </div>
+        <button id="cancel-receipt-rules-icon" class="icon-button" type="button" aria-label="关闭">×</button>
+      </div>
+      <div id="receipt-rules-loading" class="dialog-message">正在读取收款口径…</div>
+      <div id="receipt-rules-empty" class="dialog-message" hidden>当前人员没有可设置的收入交易类型。</div>
+      <div id="receipt-rules-list" class="receipt-rules-list" hidden aria-live="polite"></div>
+      <div class="form-dialog-actions">
+        <button id="cancel-receipt-rules" class="button secondary" type="button">取消</button>
+        <button id="save-receipt-rules" class="button primary" type="submit">保存口径</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

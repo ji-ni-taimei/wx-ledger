@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微信账单分析报告</title>
+  <style>
+    :root { color-scheme: light; --bg:#f4f6f5; --paper:#fff; --ink:#1d2925; --muted:#66736e; --line:#dce3df; --green:#176b5b; --blue:#2563a9; --red:#b5473a; --gold:#876017; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; font-size:14px; }
+    header { display:flex; justify-content:space-between; gap:24px; align-items:end; padding:28px max(24px,calc((100% - 1440px)/2)); background:#fff; border-bottom:1px solid var(--line); }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:25px; letter-spacing:0; }
+    h2 { font-size:16px; letter-spacing:0; }
+    .muted { color:var(--muted); margin-top:6px; }
+    .shell { width:min(1440px,calc(100% - 32px)); margin:20px auto 40px; }
+    .kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); background:var(--paper); border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+    .kpi { min-width:0; padding:18px; border-right:1px solid var(--line); }
+    .kpi:last-child { border-right:0; }
+    .kpi span { display:block; color:var(--muted); font-size:12px; }
+    .kpi strong { display:block; margin-top:8px; font-size:22px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+    .kpi small { display:block; margin-top:5px; color:var(--muted); }
+    .grid { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:14px; margin-top:14px; }
+    .panel { min-width:0; padding:18px; background:var(--paper); border:1px solid var(--line); border-radius:6px; }
+    .panel h2 { margin-bottom:16px; }
+    .bars { display:grid; gap:11px; }
+    .bar-head { display:flex; justify-content:space-between; gap:12px; font-size:12px; }
+    .bar-head span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .track { height:7px; margin-top:5px; background:#edf1ef; border-radius:2px; overflow:hidden; }
+    .fill { height:100%; background:var(--green); border-radius:2px; }
+    .merchant .fill { background:#6b7c93; }
+    .daily-detail { min-height:42px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin-bottom:4px; padding:8px 10px; color:var(--muted); background:#f7f9f8; border:1px solid var(--line); border-radius:4px; font-size:11px; }
+    .daily-detail[hidden] { visibility:hidden; }
+    .daily-detail strong { color:var(--ink); font-size:12px; }
+    .daily-detail span { white-space:nowrap; }
+    .daily-chart { display:flex; align-items:end; gap:12px; min-height:250px; padding:18px 8px 10px; border-bottom:1px solid var(--line); overflow-x:scroll; overflow-y:hidden; scrollbar-gutter:stable; }
+    .day-column { flex:0 0 88px; height:222px; display:flex; align-items:end; justify-content:center; gap:8px; position:relative; padding-bottom:32px; cursor:pointer; border-radius:3px; transition:background 150ms ease; }
+    .daily-series { position:relative; flex:0 0 38px; height:174px; display:flex; align-items:end; justify-content:center; overflow:visible; }
+    .daily-series i { display:block; width:28px; min-height:0; border-radius:3px 3px 0 0; }
+    .daily-value { position:absolute; z-index:1; left:50%; min-width:36px; padding:2px 4px; transform:translateX(-50%); color:var(--ink); background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:3px; box-shadow:0 1px 2px rgba(29,41,37,.12); font-size:12px; font-weight:700; line-height:16px; letter-spacing:0; text-align:center; font-variant-numeric:tabular-nums; white-space:nowrap; pointer-events:none; }
+    .daily-series.income .daily-value { color:var(--blue); }
+    .daily-series.expense .daily-value { color:var(--red); }
+    .daily-series.income i { background:var(--blue); }
+    .daily-series.expense i { background:var(--red); }
+    .day-column b { position:absolute; bottom:6px; left:0; width:100%; color:var(--muted); font-size:11px; font-weight:500; text-align:center; white-space:nowrap; }
+    .day-column:hover { background:#edf3f0; }
+    .day-column:focus-visible { outline:2px solid var(--green); outline-offset:-2px; }
+    .day-column.selected { background:#dfece7; box-shadow:inset 0 0 0 1px var(--green); }
+    .legend { display:flex; gap:14px; margin-top:10px; color:var(--muted); font-size:11px; }
+    .legend i { display:inline-block; width:8px; height:8px; margin-right:5px; }
+    .toolbar { display:grid; grid-template-columns:minmax(220px,2fr) repeat(4,minmax(120px,1fr)) auto; gap:10px; align-items:end; margin-top:14px; padding:14px; background:var(--paper); border:1px solid var(--line); border-radius:6px; }
+    label span { display:block; margin-bottom:5px; color:var(--muted); font-size:11px; }
+    input,select,button { width:100%; height:36px; padding:0 10px; color:var(--ink); background:#fff; border:1px solid #c5d0ca; border-radius:4px; font:inherit; }
+    button { width:auto; cursor:pointer; color:#fff; background:var(--green); border-color:var(--green); }
+    .table-panel { margin-top:14px; padding:0; overflow:hidden; }
+    .table-title { display:flex; justify-content:space-between; gap:16px; align-items:center; padding:16px 18px; border-bottom:1px solid var(--line); }
+    .table-scroll { max-height:720px; overflow:auto; }
+    table { width:100%; border-collapse:collapse; font-size:12px; }
+    th,td { height:43px; padding:8px 10px; border-bottom:1px solid #e9eeeb; text-align:left; white-space:nowrap; }
+    th { position:sticky; top:0; z-index:2; color:var(--muted); background:#f7f9f8; font-size:11px; }
+    td.long { max-width:280px; overflow:hidden; text-overflow:ellipsis; }
+    td.number { text-align:right; font-variant-numeric:tabular-nums; }
+    .income-text { color:var(--blue); }
+    .expense-text { color:var(--red); }
+    .tag { display:inline-block; padding:3px 7px; background:#eef2f0; border-radius:3px; }
+    .empty { padding:28px; color:var(--muted); text-align:center; }
+    @media (max-width:1000px) { .kpis { grid-template-columns:repeat(3,1fr); } .kpi:nth-child(3) { border-right:0; } .kpi:nth-child(-n+3) { border-bottom:1px solid var(--line); } .grid { grid-template-columns:1fr 1fr; } .grid .panel:first-child { grid-column:1/-1; } .toolbar { grid-template-columns:1fr 1fr 1fr; } }
+    @media (max-width:640px) { header { align-items:start; flex-direction:column; padding:20px 16px; } .shell { width:calc(100% - 20px); margin-top:10px; } .kpis { grid-template-columns:1fr 1fr; } .kpi { border-bottom:1px solid var(--line); } .kpi:nth-child(2n) { border-right:0; } .grid { grid-template-columns:1fr; } .grid .panel:first-child { grid-column:auto; } .toolbar { grid-template-columns:1fr 1fr; } .toolbar label:first-child { grid-column:1/-1; } }
+    @media print { body { background:#fff; } header { padding:16px 0; } .shell { width:100%; margin:12px 0; } .toolbar { display:none; } .panel,.kpis,.table-panel { break-inside:avoid; } .table-scroll { max-height:none; overflow:visible; } th { position:static; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>微信账单分析报告</h1><p class="muted" id="period-label">全部账期</p><p class="muted" id="person-label"></p></div>
+    <p class="muted" id="generated-label"></p>
+  </header>
+  <main class="shell">
+    <section class="kpis" aria-label="账期概览">
+      <div class="kpi"><span>净消费支出</span><strong id="net-consumption">¥0.00</strong><small>支出扣除退款</small></div>
+      <div class="kpi"><span>收入</span><strong id="income">¥0.00</strong><small id="income-count">0 笔</small></div>
+      <div class="kpi"><span>原始支出</span><strong id="expense">¥0.00</strong><small id="expense-count">0 笔</small></div>
+      <div class="kpi"><span>净现金流</span><strong id="cashflow">¥0.00</strong><small>收入减支出</small></div>
+      <div class="kpi"><span>退款收入</span><strong id="refund">¥0.00</strong><small>退款单独保留</small></div>
+      <div class="kpi"><span>流水笔数</span><strong id="count">0</strong><small id="active-days">0 个活跃日</small></div>
+    </section>
+
+    <section class="grid">
+      <article class="panel"><h2>每日收支</h2><div id="daily-detail" class="daily-detail" aria-live="polite" hidden></div><div id="daily-chart" class="daily-chart"></div><div class="legend"><span><i style="background:var(--blue)"></i>收入</span><span><i style="background:var(--red)"></i>支出</span></div></article>
+      <article class="panel"><h2>消费分类</h2><div id="category-bars" class="bars"></div></article>
+      <article class="panel merchant"><h2>商户排行</h2><div id="merchant-bars" class="bars"></div></article>
+    </section>
+
+    <form id="filter-form" class="toolbar">
+      <label><span>关键词</span><input name="search" type="search" placeholder="商户、商品、备注或单号"></label>
+      <label><span>收 / 支</span><select name="direction"><option value="">全部</option><option>收入</option><option>支出</option></select></label>
+      <label><span>分类</span><select name="category"><option value="">全部</option></select></label>
+      <label><span>退款</span><select name="refund"><option value="">全部</option><option value="yes">仅退款</option><option value="no">排除退款</option></select></label>
+      <label><span>最低金额</span><input name="min" type="number" min="0" step="0.01"></label>
+      <button type="reset">重置</button>
+    </form>
+
+    <section class="panel table-panel">
+      <div class="table-title"><div><h2>流水明细</h2><p class="muted" id="result-count">0 条结果</p></div></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>人员</th><th>交易时间</th><th>交易类型</th><th>交易对方</th><th>商品</th><th>收/支</th><th>金额(元)</th><th>支付方式</th><th>当前状态</th><th>交易单号</th><th>商户单号</th><th>备注</th><th>月份</th><th>分类</th><th>分类来源</th><th>退款</th><th>净额(元)</th><th>来源文件</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty" hidden>没有符合条件的流水。</div>
+      </div>
+    </section>
+  </main>
+  <script id="report-data" type="application/json">{{ report_data | tojson }}</script>
+  <script>
+    (() => {
+      "use strict";
+      const report = JSON.parse(document.getElementById("report-data").textContent);
+      const tx = Array.isArray(report.transactions) ? report.transactions : [];
+      const summary = report.summary || { totals:{}, months:[], breakdowns:{} };
+      const money = value => new Intl.NumberFormat("zh-CN", { style:"currency", currency:"CNY" }).format(Number(value || 0));
+      const text = value => String(value ?? "");
+      const byId = id => document.getElementById(id);
+      const totals = summary.totals || {};
+      const form = byId("filter-form");
+      let selectedDate = "";
+      byId("period-label").textContent = report.selected_months?.length ? report.selected_months.join("、") : "全部账期";
+      byId("person-label").textContent = report.person_name ? `人员：${report.person_name}` : "全部人员";
+      byId("generated-label").textContent = `生成时间 ${report.generated_at || ""}`;
+      byId("net-consumption").textContent = money(totals.net_consumption_yuan);
+      byId("income").textContent = money(totals.income_yuan);
+      byId("expense").textContent = money(totals.expense_yuan);
+      byId("cashflow").textContent = money(totals.net_cashflow_yuan);
+      byId("refund").textContent = money(totals.refund_yuan);
+      byId("count").textContent = Number(totals.transaction_count || 0).toLocaleString("zh-CN");
+      byId("income-count").textContent = `${totals.income_count || 0} 笔`;
+      byId("expense-count").textContent = `${totals.expense_count || 0} 笔`;
+      byId("active-days").textContent = `${totals.active_days || 0} 个活跃日`;
+
+      function filteredTransactions(includeDate=true) {
+        const search = text(form.elements.search.value).trim().toLowerCase();
+        const direction = form.elements.direction.value;
+        const category = form.elements.category.value;
+        const refund = form.elements.refund.value;
+        const min = Number(form.elements.min.value || 0);
+        return tx.filter(row => {
+          const haystack = [row.counterparty,row.item,row.note,row.transaction_id,row.merchant_id].map(text).join(" ").toLowerCase();
+          const date = text(row.transaction_time).slice(0,10);
+          return (!search || haystack.includes(search))
+            && (!direction || row.direction === direction)
+            && (!category || row.category === category)
+            && (!refund || Boolean(row.is_refund) === (refund === "yes"))
+            && Number(row.amount_yuan || 0) >= min
+            && (!includeDate || !selectedDate || date === selectedDate);
+        });
+      }
+      function dailyRows() {
+        const days = new Map();
+        filteredTransactions(false).forEach(row => {
+          const date = text(row.transaction_time).slice(0,10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+          const current = days.get(date) || { date, income_yuan:0, expense_yuan:0, transaction_count:0 };
+          const amount = Number(row.amount_yuan || 0);
+          if (row.direction === "收入") current.income_yuan += amount;
+          else if (row.direction === "支出") current.expense_yuan += amount;
+          current.transaction_count += 1;
+          days.set(date,current);
+        });
+        return [...days.values()].sort((left,right) => left.date.localeCompare(right.date));
+      }
+      function renderDailyDetail(row) {
+        const detail = byId("daily-detail");
+        if (!row) {
+          detail.replaceChildren();
+          detail.hidden = true;
+          return;
+        }
+        const date = document.createElement("strong");
+        date.textContent = row.date;
+        const income = document.createElement("span");
+        income.textContent = `收入 ${money(row.income_yuan)}`;
+        const expense = document.createElement("span");
+        expense.textContent = `支出 ${money(row.expense_yuan)}`;
+        const count = document.createElement("span");
+        count.textContent = `${row.transaction_count} 笔`;
+        detail.replaceChildren(date,income,expense,count);
+        detail.hidden = false;
+      }
+      function toggleDate(row) {
+        selectedDate = selectedDate === row.date ? "" : row.date;
+        renderDaily();
+        renderRows();
+      }
+      function dailyAmountLabel(value) {
+        const number = Number(value || 0);
+        if (number >= 10000) return `${(number / 10000).toFixed(number >= 100000 ? 0 : 1)}万`;
+        if (number >= 1000) return `${(number / 1000).toFixed(number >= 10000 ? 0 : 1)}千`;
+        return number.toLocaleString("zh-CN", { maximumFractionDigits:number < 100 ? 2 : 1 });
+      }
+      function createDailySeries(className,value,max) {
+        const series = document.createElement("div");
+        series.className = `daily-series ${className}`;
+        series.setAttribute("aria-hidden","true");
+        const barHeight = value > 0 ? Math.max(1,value / max * 135) : 0;
+        const bar = document.createElement("i");
+        bar.style.height = `${barHeight}px`;
+        series.append(bar);
+        if (value > 0) {
+          const label = document.createElement("span");
+          label.className = "daily-value";
+          label.textContent = `¥${dailyAmountLabel(value)}`;
+          label.style.bottom = `${barHeight + 3}px`;
+          series.append(label);
+        }
+        return series;
+      }
+      function renderDaily() {
+        const host = byId("daily-chart");
+        const daily = dailyRows();
+        if (selectedDate && !daily.some(row => row.date === selectedDate)) selectedDate = "";
+        if (daily.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "暂无每日数据";
+          host.replaceChildren(empty);
+          renderDailyDetail(null);
+          return;
+        }
+        const max = Math.max(1, ...daily.flatMap(row => [row.income_yuan || 0, row.expense_yuan || 0]));
+        host.replaceChildren(...daily.map(row => {
+          const col = document.createElement("div");
+          col.className = "day-column";
+          if (selectedDate === row.date) col.classList.add("selected");
+          const description = `${row.date}；收入 ${money(row.income_yuan)}；支出 ${money(row.expense_yuan)}；${row.transaction_count} 笔`;
+          col.title = description;
+          col.tabIndex = 0;
+          col.setAttribute("role","button");
+          col.setAttribute("aria-pressed",String(selectedDate === row.date));
+          col.setAttribute("aria-label",description);
+          col.addEventListener("pointerenter",() => renderDailyDetail(row));
+          col.addEventListener("pointerleave",() => renderDailyDetail(daily.find(item => item.date === selectedDate)));
+          col.addEventListener("focus",() => renderDailyDetail(row));
+          col.addEventListener("blur",() => renderDailyDetail(daily.find(item => item.date === selectedDate)));
+          col.addEventListener("click",() => toggleDate(row));
+          col.addEventListener("keydown",event => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              toggleDate(row);
+            }
+          });
+          const income = createDailySeries("income",row.income_yuan,max);
+          const expense = createDailySeries("expense",row.expense_yuan,max);
+          const label = document.createElement("b");
+          label.textContent = row.date.substring(5);
+          col.append(income,expense,label);
+          return col;
+        }));
+        renderDailyDetail(daily.find(row => row.date === selectedDate));
+      }
+      function renderBars(id, values) {
+        const rows = (values || []).filter(row => Number(row.expense_yuan) > 0).slice(0,8);
+        const max = Math.max(1, ...rows.map(row => Number(row.expense_yuan || 0)));
+        byId(id).replaceChildren(...rows.map(row => {
+          const wrap = document.createElement("div");
+          const head = document.createElement("div"); head.className = "bar-head";
+          const label = document.createElement("span"); label.textContent = row.label || "未注明"; label.title = label.textContent;
+          const value = document.createElement("span"); value.textContent = money(row.expense_yuan);
+          const track = document.createElement("div"); track.className = "track";
+          const fill = document.createElement("div"); fill.className = "fill"; fill.style.width = `${Number(row.expense_yuan || 0) / max * 100}%`;
+          head.append(label,value); track.append(fill); wrap.append(head,track); return wrap;
+        }));
+      }
+      const categorySelect = form.elements.category;
+      [...new Set(tx.map(row => row.category).filter(Boolean))].sort().forEach(value => categorySelect.add(new Option(value,value)));
+      const cell = (tr, value, cls="") => { const td=document.createElement("td"); td.textContent=text(value); if(cls) td.className=cls; tr.append(td); };
+      function renderRows() {
+        const rows = filteredTransactions();
+        const fragment = document.createDocumentFragment();
+        rows.forEach(row => {
+          const tr=document.createElement("tr");
+          cell(tr,row.person_name); cell(tr,row.transaction_time); cell(tr,row.transaction_type); cell(tr,row.counterparty); cell(tr,row.item,"long"); cell(tr,row.direction,row.direction === "收入" ? "income-text" : "expense-text"); cell(tr,Number(row.amount_yuan || 0).toFixed(2),"number"); cell(tr,row.payment_method); cell(tr,row.status); cell(tr,row.transaction_id); cell(tr,row.merchant_id); cell(tr,row.note,"long"); cell(tr,row.month); cell(tr,row.category,"tag"); cell(tr,row.category_source); cell(tr,row.is_refund ? "是" : "否"); cell(tr,Number(row.net_amount_yuan || 0).toFixed(2),"number"); cell(tr,text(row.source_file).split(/[\\/]/).pop()); fragment.append(tr);
+        });
+        byId("rows").replaceChildren(fragment); byId("result-count").textContent = `${rows.length.toLocaleString("zh-CN")} 条结果`; byId("empty").hidden = rows.length !== 0;
+      }
+      form.addEventListener("input", () => { renderDaily(); renderRows(); });
+      form.addEventListener("reset", () => setTimeout(() => { selectedDate=""; renderDaily(); renderRows(); }));
+      renderDaily(); renderBars("category-bars", summary.breakdowns?.category); renderBars("merchant-bars", summary.breakdowns?.counterparty); renderRows();
+    })();
+  </script>
+</body>
+</html>

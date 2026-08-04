@@ -1,0 +1,52 @@
+name: Build private-data-free Windows release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    env:
+      WX_LEDGER_DATA_DIR: ${{ runner.temp }}\wx-ledger-data
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt "pyinstaller>=6.10,<7"
+
+      - name: Verify source and tests
+        shell: pwsh
+        run: |
+          python -m pytest -q
+          python scripts/privacy_gate.py --working-tree
+
+      - name: Build from the checked-out source
+        shell: pwsh
+        run: |
+          pwsh -File scripts/build_release.ps1 `
+            -OutputRoot "$env:RUNNER_TEMP\wx-ledger-release" `
+            -KeepBuild
+
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" `
+            "$env:RUNNER_TEMP\wx-ledger-release\WxLedger-Windows-x64.zip" `
+            --verify-tag --generate-notes

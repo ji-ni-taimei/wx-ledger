@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商户收款统计报告</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f5f4;
+      --paper: #ffffff;
+      --ink: #1f2926;
+      --muted: #68746f;
+      --line: #dbe2de;
+      --green: #16705d;
+      --green-soft: #e7f2ee;
+      --blue: #32699a;
+      --amber: #9a6a1d;
+      --red: #aa5045;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-size: 14px;
+    }
+    h1, h2, p { margin: 0; }
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 26px max(24px, calc((100% - 1480px) / 2));
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+    h1 { font-size: 25px; letter-spacing: 0; }
+    h2 { font-size: 16px; letter-spacing: 0; }
+    .muted { margin-top: 6px; color: var(--muted); }
+    .shell { width: min(1480px, calc(100% - 32px)); margin: 18px auto 40px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      overflow: hidden;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .kpi { min-width: 0; padding: 17px; border-right: 1px solid var(--line); }
+    .kpi:last-child { border-right: 0; }
+    .kpi span { display: block; color: var(--muted); font-size: 12px; }
+    .kpi strong {
+      display: block;
+      margin-top: 7px;
+      overflow-wrap: anywhere;
+      font-size: 21px;
+      font-variant-numeric: tabular-nums;
+    }
+    .panel {
+      min-width: 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .trend-panel { margin-top: 14px; padding: 17px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .segment { display: inline-flex; padding: 2px; background: #eef2f0; border-radius: 4px; }
+    .segment button {
+      width: 48px;
+      height: 28px;
+      padding: 0;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-radius: 3px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+    }
+    .segment button[aria-pressed="true"] { color: var(--ink); background: var(--paper); box-shadow: 0 1px 3px #1f29261a; }
+    .trend-chart {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+      min-height: 252px;
+      margin-top: 12px;
+      padding: 28px 8px 10px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--line);
+      scrollbar-gutter: stable;
+    }
+    .trend-column {
+      position: relative;
+      flex: 0 0 62px;
+      height: 205px;
+      display: flex;
+      align-items: end;
+      justify-content: center;
+      padding-bottom: 29px;
+    }
+    .trend-column i { display: block; width: 30px; min-height: 1px; background: var(--green); border-radius: 3px 3px 0 0; }
+    .trend-column strong {
+      position: absolute;
+      left: 50%;
+      z-index: 1;
+      transform: translateX(-50%);
+      padding: 2px 4px;
+      color: var(--green);
+      background: #ffffffed;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+    .trend-column span { position: absolute; bottom: 5px; left: 0; width: 100%; color: var(--muted); font-size: 10px; text-align: center; white-space: nowrap; }
+    .breakdowns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    .breakdowns .panel { padding: 17px; }
+    .bars { display: grid; gap: 11px; margin-top: 15px; }
+    .bar-head { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+    .bar-head span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-head span:last-child { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+    .track { height: 7px; margin-top: 5px; overflow: hidden; background: #edf1ef; border-radius: 2px; }
+    .fill { height: 100%; background: var(--green); border-radius: 2px; }
+    #type-bars .fill { background: var(--blue); }
+    #hour-bars .fill { background: var(--amber); }
+    .table-panel { margin-top: 14px; overflow: hidden; }
+    .table-title { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding: 15px 17px; border-bottom: 1px solid var(--line); }
+    .search { width: min(320px, 48vw); }
+    .search span { display: block; margin-bottom: 5px; color: var(--muted); font-size: 11px; }
+    .search input {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      color: var(--ink);
+      background: var(--paper);
+      border: 1px solid #becbc5;
+      border-radius: 4px;
+      font: inherit;
+    }
+    .table-scroll { max-height: 760px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { height: 42px; padding: 8px 10px; border-bottom: 1px solid #e8eeeb; text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; z-index: 2; color: var(--muted); background: #f7f9f8; font-size: 11px; }
+    td.long { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+    td.number { color: var(--green); text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tag { display: inline-block; padding: 3px 7px; color: var(--green); background: var(--green-soft); border-radius: 3px; }
+    .empty { padding: 28px; color: var(--muted); text-align: center; }
+    @media (max-width: 1050px) {
+      .kpis { grid-template-columns: repeat(3, 1fr); }
+      .kpi:nth-child(3) { border-right: 0; }
+      .kpi:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
+      .breakdowns { grid-template-columns: 1fr 1fr; }
+      .breakdowns .panel:first-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 640px) {
+      header { align-items: start; flex-direction: column; padding: 20px 15px; }
+      .shell { width: calc(100% - 20px); margin-top: 10px; }
+      .kpis { grid-template-columns: 1fr 1fr; }
+      .kpi { border-bottom: 1px solid var(--line); }
+      .kpi:nth-child(2n) { border-right: 0; }
+      .breakdowns { grid-template-columns: 1fr; }
+      .breakdowns .panel:first-child { grid-column: auto; }
+      .table-title { align-items: stretch; flex-direction: column; }
+      .search { width: 100%; }
+    }
+    @media print {
+      body { background: #fff; }
+      header { padding: 16px 0; }
+      .shell { width: 100%; margin: 12px 0; }
+      .panel, .kpis { break-inside: avoid; }
+      .search, .segment { display: none; }
+      .table-scroll { max-height: none; overflow: visible; }
+      th { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>商户收款统计报告</h1>
+      <p id="period-label" class="muted">全部账期</p>
+      <p id="person-label" class="muted"></p>
+    </div>
+    <p id="generated-label" class="muted"></p>
+  </header>
+
+  <main class="shell">
+    <section class="kpis" aria-label="收款概览">
+      <div class="kpi"><span>已认定收款总额</span><strong id="receipt-total">¥0.00</strong></div>
+      <div class="kpi"><span>收款笔数</span><strong id="receipt-count">0</strong></div>
+      <div class="kpi"><span>平均每笔</span><strong id="receipt-average">¥0.00</strong></div>
+      <div class="kpi"><span>最大单笔</span><strong id="receipt-maximum">¥0.00</strong></div>
+      <div class="kpi"><span>收款活跃日</span><strong id="active-days">0</strong></div>
+      <div class="kpi"><span>活跃日均收款</span><strong id="daily-average">¥0.00</strong></div>
+    </section>
+
+    <section class="panel trend-panel">
+      <div class="panel-head">
+        <h2>收款趋势</h2>
+        <div class="segment" aria-label="趋势粒度">
+          <button id="trend-day" type="button" aria-pressed="true">按日</button>
+          <button id="trend-month" type="button" aria-pressed="false">按月</button>
+        </div>
+      </div>
+      <div id="trend-chart" class="trend-chart"></div>
+    </section>
+
+    <section class="breakdowns">
+      <article class="panel"><h2>付款方排行</h2><div id="counterparty-bars" class="bars"></div></article>
+      <article class="panel"><h2>收款类型分布</h2><div id="type-bars" class="bars"></div></article>
+      <article class="panel"><h2>收款时段</h2><div id="hour-bars" class="bars"></div></article>
+    </section>
+
+    <section class="panel table-panel">
+      <div class="table-title">
+        <div><h2>收款明细</h2><p id="result-count" class="muted">0 条结果</p></div>
+        <label class="search"><span>搜索明细</span><input id="search" type="search" placeholder="付款方、商品、备注或单号"></label>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>人员</th><th>收款时间</th><th>收款类型</th><th>付款方</th><th>商品</th><th>金额(元)</th><th>当前状态</th><th>交易单号</th><th>商户单号</th><th>备注</th><th>收款认定</th><th>来源文件</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty" hidden>当前筛选范围内没有已认定收款。</div>
+      </div>
+    </section>
+  </main>
+
+  <script id="report-data" type="application/json">{{ report_data | tojson }}</script>
+  <script>
+    (() => {
+      "use strict";
+      const report = JSON.parse(document.getElementById("report-data").textContent);
+      const summary = report.summary || {};
+      const totals = summary.totals || {};
+      const transactions = Array.isArray(report.transactions) ? report.transactions : [];
+      const byId = id => document.getElementById(id);
+      const text = value => String(value ?? "");
+      const money = value => new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY" }).format(Number(value || 0));
+      const compactMoney = value => {
+        const amount = Number(value || 0);
+        if (amount >= 10000) return `¥${(amount / 10000).toFixed(amount >= 100000 ? 0 : 1)}万`;
+        if (amount >= 1000) return `¥${(amount / 1000).toFixed(amount >= 10000 ? 0 : 1)}千`;
+        return `¥${amount.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}`;
+      };
+      const counterparty = value => {
+        const label = text(value).trim();
+        return ["", "/", "-", "无"].includes(label) ? "未注明" : label;
+      };
+      const receiptMode = value => ({ auto: "自动认定", include: "手工计入", exclude: "手工排除" })[text(value)] || "自动认定";
+
+      byId("period-label").textContent = report.selected_months?.length ? report.selected_months.join("、") : "全部账期";
+      byId("person-label").textContent = `账单人员：${report.person_name || "未注明"}`;
+      byId("generated-label").textContent = `生成时间 ${report.generated_at || ""}`;
+      byId("receipt-total").textContent = money(totals.receipt_yuan);
+      byId("receipt-count").textContent = Number(totals.receipt_count || 0).toLocaleString("zh-CN");
+      byId("receipt-average").textContent = money(totals.average_receipt_yuan);
+      byId("receipt-maximum").textContent = money(totals.max_receipt_yuan);
+      byId("active-days").textContent = Number(totals.active_days || 0).toLocaleString("zh-CN");
+      byId("daily-average").textContent = money(totals.daily_average_yuan);
+
+      let trendMode = "days";
+      function renderTrend() {
+        const rows = Array.isArray(summary[trendMode]) ? summary[trendMode] : [];
+        const host = byId("trend-chart");
+        if (!rows.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "暂无收款趋势";
+          host.replaceChildren(empty);
+          return;
+        }
+        const max = Math.max(1, ...rows.map(row => Number(row.amount_yuan || 0)));
+        host.replaceChildren(...rows.map(row => {
+          const amount = Number(row.amount_yuan || 0);
+          const height = amount > 0 ? Math.max(2, amount / max * 145) : 1;
+          const column = document.createElement("div");
+          column.className = "trend-column";
+          column.title = `${row.date || row.month}；${money(amount)}；${row.transaction_count || 0} 笔`;
+          const bar = document.createElement("i");
+          bar.style.height = `${height}px`;
+          const value = document.createElement("strong");
+          value.textContent = compactMoney(amount);
+          value.style.bottom = `${height + 31}px`;
+          const label = document.createElement("span");
+          label.textContent = trendMode === "days" ? text(row.date).slice(5) : text(row.month);
+          column.append(bar, value, label);
+          return column;
+        }));
+      }
+
+      function setTrendMode(mode) {
+        trendMode = mode;
+        byId("trend-day").setAttribute("aria-pressed", String(mode === "days"));
+        byId("trend-month").setAttribute("aria-pressed", String(mode === "months"));
+        renderTrend();
+      }
+      byId("trend-day").addEventListener("click", () => setTrendMode("days"));
+      byId("trend-month").addEventListener("click", () => setTrendMode("months"));
+
+      function renderBars(id, values, limit = 10) {
+        const rows = (Array.isArray(values) ? values : []).slice(0, limit);
+        const host = byId(id);
+        if (!rows.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty";
+          empty.textContent = "暂无数据";
+          host.replaceChildren(empty);
+          return;
+        }
+        const max = Math.max(1, ...rows.map(row => Number(row.amount_yuan || 0)));
+        host.replaceChildren(...rows.map(row => {
+          const wrap = document.createElement("div");
+          const head = document.createElement("div");
+          head.className = "bar-head";
+          const label = document.createElement("span");
+          label.textContent = row.label || "未注明";
+          label.title = label.textContent;
+          const value = document.createElement("span");
+          value.textContent = `${money(row.amount_yuan)} · ${row.transaction_count || 0} 笔`;
+          const track = document.createElement("div");
+          track.className = "track";
+          const fill = document.createElement("div");
+          fill.className = "fill";
+          fill.style.width = `${Number(row.amount_yuan || 0) / max * 100}%`;
+          head.append(label, value);
+          track.append(fill);
+          wrap.append(head, track);
+          return wrap;
+        }));
+      }
+
+      const cell = (row, value, className = "") => {
+        const td = document.createElement("td");
+        td.textContent = text(value);
+        if (className) td.className = className;
+        row.append(td);
+      };
+      function renderRows() {
+        const search = byId("search").value.trim().toLowerCase();
+        const rows = transactions.filter(row => !search || [
+          row.counterparty, row.item, row.note, row.transaction_id, row.merchant_id, row.transaction_type,
+        ].map(text).join(" ").toLowerCase().includes(search));
+        const fragment = document.createDocumentFragment();
+        rows.forEach(item => {
+          const row = document.createElement("tr");
+          cell(row, item.person_name);
+          cell(row, item.transaction_time);
+          cell(row, item.transaction_type);
+          cell(row, counterparty(item.counterparty));
+          cell(row, item.item, "long");
+          cell(row, Number(item.amount_yuan || 0).toFixed(2), "number");
+          cell(row, item.status);
+          cell(row, item.transaction_id);
+          cell(row, item.merchant_id);
+          cell(row, item.note, "long");
+          cell(row, receiptMode(item.receipt_override), "tag");
+          cell(row, text(item.source_file).split(/[\\/]/).pop());
+          fragment.append(row);
+        });
+        byId("rows").replaceChildren(fragment);
+        byId("result-count").textContent = `${rows.length.toLocaleString("zh-CN")} 条结果`;
+        byId("empty").hidden = rows.length !== 0;
+      }
+
+      byId("search").addEventListener("input", renderRows);
+      renderTrend();
+      renderBars("counterparty-bars", summary.breakdowns?.counterparty);
+      renderBars("type-bars", summary.breakdowns?.transaction_type);
+      renderBars("hour-bars", summary.breakdowns?.hour, 24);
+      renderRows();
+    })();
+  </script>
+</body>
+</html>
