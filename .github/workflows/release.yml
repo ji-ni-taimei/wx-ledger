@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -11,8 +12,6 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
-    env:
-      WX_LEDGER_DATA_DIR: ${{ runner.temp }}\wx-ledger-data
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -31,18 +30,23 @@ jobs:
 
       - name: Verify source and tests
         shell: pwsh
+        env:
+          WX_LEDGER_DATA_DIR: ${{ runner.temp }}\wx-ledger-data
         run: |
           python -m pytest -q
           python scripts/privacy_gate.py --working-tree
 
       - name: Build from the checked-out source
         shell: pwsh
+        env:
+          WX_LEDGER_DATA_DIR: ${{ runner.temp }}\wx-ledger-data
         run: |
           pwsh -File scripts/build_release.ps1 `
             -OutputRoot "$env:RUNNER_TEMP\wx-ledger-release" `
             -KeepBuild
 
       - name: Create GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
